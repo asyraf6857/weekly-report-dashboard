@@ -23,18 +23,15 @@
 .vf-search{flex-shrink:0;display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:9px 12px;background:#091b2a;border-top:1px solid #24445a;border-bottom:1px solid #24445a}.vf-search-label{font-weight:600;font-size:12px;color:#cbdde8}.vf-search input[type=text],.vf-search select{background:#102a3e;border:1px solid #36536a;border-radius:6px;color:#eaf5fc;padding:8px 9px;min-width:0;font:inherit}.vf-search select{width:83px}.vf-search input[type=text]{width:150px;flex:1;min-width:115px;max-width:210px}.vf-search .btn{white-space:nowrap}.vf-track{font-size:12px;display:inline-flex;align-items:center;gap:4px;color:#cbdde8;white-space:nowrap}.vf-track input{accent-color:#24b9db}.vf-name-link{text-decoration:none;color:#d9e8f1}#vfSearchStatus{width:100%;font-size:11px;min-height:15px;color:#a5bfce}#vfSearchStatus.error{color:#ff9c9c}
 @media(max-width:850px){.vf-search{padding:8px}.vf-search-label{display:none}.vf-search input[type=text]{max-width:unset}}
 .vf-search select{width:auto;min-width:110px}.vf-search input[type=text]{max-width:250px}.vf-name-matches{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:5px;max-height:92px;overflow:auto}.vf-name-matches .btn{text-align:left;white-space:normal}
+
+.shell{height:calc(100dvh - 64px);min-height:440px}.vf-vessel-help{padding:0 12px 12px;font-size:12px;line-height:1.5;color:#9ab5c6}.vf-vessel-help .btn{display:inline-block;text-decoration:none;margin-top:6px;color:#eaf5fc}.vf-vessel-help p{margin:8px 0 12px}.vf-map-pane{min-height:0}
+@media(max-width:850px){.shell{height:auto;min-height:0}}
 </style></head><body>
 <header><div class="brand">⚓ VTMS DIGITAL HUB<small>LIVE TRAFFIC DASHBOARD</small></div><nav class="tabs"><a class="tab active" id="vtmsOpen" href="#" aria-current="page">Live Dashboard</a><button type="button" class="tab vf-nav" id="vfOpen" aria-pressed="false">VesselFinder AIS</button><a class="tab" href="#" id="navPlot">Plot Vessel</a><a class="tab" href="dashboard.html">Digital Hub</a></nav><div class="clock"><b id="clock"></b><small>● System Online</small></div></header>
-<section class="live-kpis" aria-label="Live AIS indicators">
-<div class="stat primary-stat"><span>Detected inside PTP port limit</span><strong id="insideCount">—</strong><small id="insideNote">Loading reference boundary</small></div>
-<div class="stat"><span>Recent AIS in relay area</span><strong id="recentCount">—</strong><small>Unique MMSI · updated within 15 min</small></div>
-<div class="stat"><span>Last known inside PTP</span><strong id="staleCount">—</strong><small>15–60 min old · excluded from live count</small></div>
-<div class="stat feed-stat"><span>AIS feed / last successful fetch</span><strong id="feedLabel">Connecting</strong><small id="feedTime">Waiting for relay</small></div>
-</section>
-<div class="shell"><aside class="left"><div class="side-title"><strong>Live AIS vessels</strong><small id="liveListScope">Relay area · no approved PTP boundary</small></div><div class="search"><input id="liveSearch" placeholder="Search AIS name / MMSI" aria-label="Search AIS vessel"></div><div id="liveVesselList" class="live-list">Waiting for AIS relay…</div><details class="manual-list" id="manualListPanel" hidden><summary>Manually plotted vessels</summary><div class="search"><input id="search" placeholder="Search vessel / visit no."></div><div class="filters"><button class="active" data-filter="All">All</button><button data-filter="Arriving">Arriving</button><button data-filter="At Berth">At Berth</button><button data-filter="Anchorage">Anchorage</button><button data-filter="Planned">Planned</button></div><div id="list"></div></details></aside>
+<div class="shell"><aside class="left"><section id="vfVesselPanel" hidden><div class="side-title"><strong>Live AIS vessels</strong><small>Source: VesselFinder Embed</small></div><div class="vf-vessel-help"><p>Vessel names are displayed directly on the live map. Select a vessel symbol to see its name and IMO.</p><p>The free embed does not provide a separate vessel list to this dashboard.</p><a class="btn" href="https://www.vesselfinder.com/vessels" target="_blank" rel="noopener noreferrer">Open VesselFinder database ↗</a></div></section><section id="relayVesselPanel"><div class="side-title"><strong>VTMS relay vessels</strong><small id="liveListScope">Relay area · no approved PTP boundary</small></div><div class="search"><input id="liveSearch" placeholder="Search AIS name / MMSI" aria-label="Search AIS vessel"></div><div id="liveVesselList" class="live-list">Waiting for AIS relay…</div><details class="manual-list" id="manualListPanel" hidden><summary>Manually plotted vessels</summary><div class="search"><input id="search" placeholder="Search vessel / visit no."></div><div class="filters"><button class="active" data-filter="All">All</button><button data-filter="Arriving">Arriving</button><button data-filter="At Berth">At Berth</button><button data-filter="Anchorage">Anchorage</button><button data-filter="Planned">Planned</button></div><div id="list"></div></details></section></aside>
 <main class="center"><section class="mapwrap" id="vtmsMapPane"><div class="toolbar"><span class="badge">PTP &amp; Singapore Strait</span><button class="btn primary" id="plotBtn">＋ Plot Vessel</button><button class="btn" id="routeBtn">⌁ Plot Route</button><button class="btn" id="clearRoute">Clear Route</button><button class="btn" id="drawTools">✎ Draw Area</button><button class="btn" id="portLimitBtn">⬡ Draft Port Limit</button><button class="btn" id="buoyBtn">⚑ Add / Adjust Buoy</button><button class="btn ais-toggle" id="aisToggle" aria-pressed="true" type="button">◉ AIS visible</button><span class="badge" id="modeBadge">VIEW MODE</span><span class="badge" id="cursorPos">LAT — &nbsp; LON —</span></div><div id="map" class="map"></div><div class="ais-status" role="status" aria-live="polite"><b id="aisState">AIS: Not connected</b><span id="aisInfo">Requires a secure AIS relay endpoint. Existing map tools remain available.</span></div><div class="legend" id="manualLegend" hidden><div><span class="dot" style="background:#ff5757"></span>Arriving</div><div><span class="dot" style="background:#31d17c"></span>At Berth</div><div><span class="dot" style="background:#52a8ff"></span>Anchorage</div><div><span class="dot" style="background:#ffbd38"></span>Planned</div></div>
 <div class="modal" id="modal"><h3 style="margin-top:0">Plot Vessel</h3><div class="fields"><div class="field full"><label>Vessel Name</label><input id="pName" placeholder="Vessel name"></div><div class="field"><label>Visit No.</label><input id="pVisit" placeholder="Visit no."></div><div class="field"><label>Status</label><select id="pStatus"><option>Planned</option><option>Confirmed</option><option>Arriving</option><option>At Berth</option><option>Anchorage</option><option>Departing</option></select></div><div class="field"><label>Destination</label><input id="pDest" placeholder="Destination"></div><div class="field"><label>ETA</label><input id="pEta" type="datetime-local"></div></div><div class="actions"><button class="btn primary" id="placeBtn">Place on Map</button><button class="btn" id="cancelBtn">Cancel</button></div><div class="hint">After clicking Place on Map, click the required position on the map.</div></div></section>
-<section id="vfMapPane" class="vf-map-pane" hidden aria-label="VesselFinder map"><div class="vf-map-head"><div><strong>VesselFinder AIS</strong><small>External reference map · PTP &amp; Singapore Strait</small></div><div class="vf-actions"><a class="btn" href="https://www.vesselfinder.com/?latitude=1.28&amp;longitude=103.72&amp;zoom=10" target="_blank" rel="noopener noreferrer">Open VesselFinder ↗</a><button type="button" class="btn" id="vfClose">VTMS Map</button></div></div><form id="vfSearchForm" class="vf-search" aria-label="VesselFinder vessel search"><label class="vf-search-label" for="vfIdentifier">Find vessel</label><select id="vfIdType" aria-label="Identifier type"><option value="name" selected>Vessel Name</option><option value="imo">IMO</option><option value="mmsi">MMSI</option></select><input type="text" inputmode="search" id="vfIdentifier" placeholder="Enter vessel name" maxlength="80" autocomplete="off" aria-describedby="vfSearchStatus" required><button type="submit" class="btn primary">Search vessel</button><label class="vf-track"><input type="checkbox" id="vfTrack"> 24h track</label><button type="button" id="vfReset" class="btn">Reset Area</button><a class="btn vf-name-link" href="https://www.vesselfinder.com/vessels" target="_blank" rel="noopener noreferrer" aria-label="Search by name on the VesselFinder website (opens a new tab)">Search by name ↗</a><div id="vfSearchStatus" role="status" aria-live="polite">PTP &amp; Singapore Strait · all vessels. Name search uses available VTMS AIS records.</div><div id="vfNameMatches" class="vf-name-matches" hidden aria-label="Matching vessel names"></div></form><div id="vfMount"></div><div class="vf-map-foot"><span>External AIS view only · independent of VTMS count and custom layers.</span><a href="https://www.vesselfinder.com/embed" target="_blank" rel="noopener noreferrer">Widget terms</a></div></section></main>
+<section id="vfMapPane" class="vf-map-pane" hidden aria-label="VesselFinder map"><div class="vf-map-head"><div><strong>VesselFinder AIS</strong><small>External reference map · PTP &amp; Singapore Strait</small></div><div class="vf-actions"><a class="btn" href="https://www.vesselfinder.com/?latitude=1.28&amp;longitude=103.72&amp;zoom=10" target="_blank" rel="noopener noreferrer">Open VesselFinder ↗</a><button type="button" class="btn" id="vfClose">VTMS Map</button></div></div><form id="vfSearchForm" class="vf-search" aria-label="VesselFinder vessel search"><label class="vf-search-label" for="vfIdentifier">Find vessel</label><select id="vfIdType" aria-label="Identifier type"><option value="imo" selected>IMO</option><option value="mmsi">MMSI</option></select><input type="text" inputmode="numeric" id="vfIdentifier" placeholder="7-digit IMO" maxlength="7" autocomplete="off" aria-describedby="vfSearchStatus" required><button type="submit" class="btn primary">Search vessel</button><label class="vf-track"><input type="checkbox" id="vfTrack"> 24h track</label><button type="button" id="vfReset" class="btn">Reset Area</button><a class="btn vf-name-link" href="https://www.vesselfinder.com/vessels" target="_blank" rel="noopener noreferrer" aria-label="Search by name on the VesselFinder website (opens a new tab)">Search by name ↗</a><div id="vfSearchStatus" role="status" aria-live="polite">PTP &amp; Singapore Strait · vessel names shown on map. Search by IMO/MMSI; use the official database for name lookup.</div></form><div id="vfMount"></div><div class="vf-map-foot"><span>External AIS view only · independent of VTMS count and custom layers.</span><a href="https://www.vesselfinder.com/embed" target="_blank" rel="noopener noreferrer">Widget terms</a></div></section></main>
 <aside class="right"><div class="panel layer-panel"><h3>Map layers</h3><p class="meta"><span id="layerHint">Toggle visibility without deleting drawings.</span></p>
 <label><input id="layerAIS" type="checkbox" checked> Live AIS</label>
 <label><input id="layerManual" type="checkbox"> Plot Vessel / manual</label>
@@ -156,17 +153,7 @@ function applyBoundary(g,zoom,source='local'){
 }
 function setAISVisible(show){if(show)aisLayer.addTo(map);else map.removeLayer(aisLayer);$('layerAIS').checked=show;$('aisToggle').setAttribute('aria-pressed',String(show));$('aisToggle').textContent=show?'◉ AIS visible':'◉ AIS hidden'}
 function getAge(v){return Date.now()-v.timestamp}
-function updateLiveDashboard(){
- const fresh=currentAIS.filter(v=>getAge(v)<=900000), stale=currentAIS.filter(v=>getAge(v)>900000&&getAge(v)<=3600000);
- const hasData=feedOK&&currentAIS.length>0;
- $('recentCount').textContent=hasData?fresh.length:'—';
- $('insideCount').textContent=hasData&&approvedGeometry&&fresh.length?fresh.filter(v=>insidePort(approvedGeometry,v.lng,v.lat)).length:'—';
- $('staleCount').textContent=hasData&&approvedGeometry?stale.filter(v=>insidePort(approvedGeometry,v.lng,v.lat)).length:'—';
- $('insideNote').textContent=!approvedGeometry?'Boundary required':!feedOK?'AIS relay not available':!fresh.length?'No recent AIS reports to verify count':(boundarySource==='reference'?'Reference geofence · unique recent AIS MMSI':'Unique recent AIS MMSI · coverage may be incomplete');
- $('feedLabel').textContent=!feedOK?(lastFetch?'Unavailable':'Connecting / unavailable'):fresh.length?'Receiving data':currentAIS.length?'Stale only':'No AIS reports';
- $('feedTime').textContent=lastFetch?new Date(lastFetch).toLocaleTimeString('en-MY',{hour12:false,timeZone:'Asia/Kuala_Lumpur'})+' MYT':'Waiting for successful fetch';
- renderLiveList();
-}
+function updateLiveDashboard(){renderLiveList()}
 function renderLiveList(){
  const query=$('liveSearch').value.toLowerCase().trim();
  const list=$('liveVesselList');list.replaceChildren();
@@ -195,13 +182,13 @@ function initLiveDashboard(){
 window.addEventListener('DOMContentLoaded',initLiveDashboard);
 </script>
 <dialog id="boundaryDialog" class="boundary-dialog"><h2>PTP port limit configuration</h2><p>The default PTP PL is the user-provided 23 Dec 2026 reference, not independently verified. To replace it, load a PTP Marine Services-approved WGS84 GeoJSON Polygon or MultiPolygon, including the coastal boundary where applicable. Draft coordinates are not used for vessel counts.</p><label>GeoJSON file <input type="file" id="boundaryFile" accept=".json,.geojson,application/json,application/geo+json"></label><label>Or paste GeoJSON<textarea id="boundaryInput" placeholder="GeoJSON Polygon / MultiPolygon / Feature / one-feature FeatureCollection"></textarea></label><label><input type="checkbox" id="boundaryConfirm"> I confirm this is the approved PTP port-limit boundary for this dashboard.</label><p class="hint">Saved only in this browser. Counts reflect AIS detections, not a guaranteed total of all vessels. Do not use for navigation.</p><p class="error" id="boundaryError" role="alert"></p><div class="actions"><button class="btn primary" id="boundaryApply" type="button">Apply boundary</button><button class="btn" id="boundaryClear" type="button">Restore default reference</button><button class="btn" id="boundaryClose" type="button">Cancel</button></div></dialog><template id="vfTemplate">
-  <iframe class="vf-frame" title="VesselFinder live AIS map — PTP and Singapore Strait" srcdoc="&lt;!doctype html&gt;&lt;html lang='en'&gt;&lt;head&gt;&lt;meta charset='utf-8'&gt;&lt;meta name='viewport' content='width=device-width,initial-scale=1'&gt;&lt;style&gt;html,body{margin:0;padding:0}iframe{display:block;border:0}&lt;/style&gt;&lt;/head&gt;&lt;body&gt;&lt;script type='text/javascript'&gt;var width='100%';var height=String(window.innerHeight);var latitude='1.28';var longitude='103.72';var zoom='10';var names=false;&lt;/script&gt;&lt;script type='text/javascript' src='https://www.vesselfinder.com/aismap.js'&gt;&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;"></iframe>
+  <iframe class="vf-frame" title="VesselFinder live AIS map — PTP and Singapore Strait" srcdoc="&lt;!doctype html&gt;&lt;html lang='en'&gt;&lt;head&gt;&lt;meta charset='utf-8'&gt;&lt;meta name='viewport' content='width=device-width,initial-scale=1'&gt;&lt;style&gt;html,body{margin:0;padding:0}iframe{display:block;border:0}&lt;/style&gt;&lt;/head&gt;&lt;body&gt;&lt;script type='text/javascript'&gt;var width='100%';var height=String(window.innerHeight);var latitude='1.28';var longitude='103.72';var zoom='10';var names=true;&lt;/script&gt;&lt;script type='text/javascript' src='https://www.vesselfinder.com/aismap.js'&gt;&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;"></iframe>
 </template>
 <script>
 function showMapView(view){
  const vf=view==='vf',pane=document.getElementById('vfMapPane'),vtms=document.getElementById('vtmsMapPane'), mount=document.getElementById('vfMount');
  const vfOpen=document.getElementById('vfOpen'),vtmsOpen=document.getElementById('vtmsOpen');
- pane.hidden=!vf;vtms.hidden=vf;
+ pane.hidden=!vf;vtms.hidden=vf;document.getElementById("vfVesselPanel").hidden=!vf;document.getElementById("relayVesselPanel").hidden=vf;
  vfOpen.classList.toggle('active',vf);vfOpen.setAttribute('aria-pressed',String(vf));
  vtmsOpen.classList.toggle('active',!vf);if(vf)vtmsOpen.removeAttribute('aria-current');else vtmsOpen.setAttribute('aria-current','page');
  document.getElementById('layerHint').textContent=vf?'VTMS layers are available on the VTMS map only. Switch back to edit or show them.':'Toggle visibility without deleting drawings.';
@@ -219,53 +206,27 @@ function renderVfMap(){
  const frame=document.getElementById('vfTemplate').content.firstElementChild.cloneNode(true);
  if(vfSelected){
    const cfg=vfSelected;
-   frame.srcdoc=frame.srcdoc.replace("var names=false;","var names=true;var "+cfg.type+"='"+cfg.value+"';var show_track="+(cfg.track?"true":"false")+";");
+   frame.srcdoc=frame.srcdoc.replace("var names=true;","var names=true;var "+cfg.type+"='"+cfg.value+"';var show_track="+(cfg.track?"true":"false")+";");
    frame.title="VesselFinder last reported position · "+cfg.type.toUpperCase()+" "+cfg.value;
  }
  mount.replaceChildren(frame);
 }
 const vfForm=document.getElementById('vfSearchForm'),vfType=document.getElementById('vfIdType'),vfInput=document.getElementById('vfIdentifier'),vfTrack=document.getElementById('vfTrack'),vfStatus=document.getElementById('vfSearchStatus');
 function setVfStatus(message,error=false){vfStatus.textContent=message;vfStatus.classList.toggle('error',error)}
-const vfNameMatches=document.getElementById('vfNameMatches');
-function clearVfNameMatches(){vfNameMatches.replaceChildren();vfNameMatches.hidden=true}
-function matchVesselNames(query,records){
- const normalize=name=>String(name||'').normalize('NFKC').trim().replace(/\s+/g,' ').toUpperCase();
- const q=normalize(query);if(q.length<2)return [];
- return records.filter(v=>/^\d{9}$/.test(v.mmsi)&&normalize(v.name)!=='UNKNOWN VESSEL'&&normalize(v.name).includes(q)).sort((a,b)=>Number(normalize(b.name)===q)-Number(normalize(a.name)===q)||a.name.localeCompare(b.name)).slice(0,30);
-}
-function selectVfVessel(cfg,name){
- vfSelected=cfg;clearVfNameMatches();
- setVfStatus('Requested '+(name?name+' · ':'')+cfg.type.toUpperCase()+' '+cfg.value+' · latest reported position via VesselFinder; availability depends on AIS coverage.');
- renderVfMap();
-}
-vfType.addEventListener('change',()=>{
- const mode=vfType.value,byName=mode==='name',len=byName?80:mode==='imo'?7:9;
- vfInput.maxLength=len;vfInput.inputMode=byName?'search':'numeric';vfInput.placeholder=byName?'Enter vessel name':len+'-digit '+mode.toUpperCase();vfInput.value='';clearVfNameMatches();vfInput.focus();
- setVfStatus(byName?'Name search uses available VTMS AIS records. For worldwide name lookup, use Search by name ↗.':vfSelected?'Currently selected: '+vfSelected.type.toUpperCase()+' '+vfSelected.value:'PTP & Singapore Strait · all vessels');
-});
-vfInput.addEventListener('input',clearVfNameMatches);
+vfType.addEventListener('change',()=>{const len=vfType.value==='imo'?7:9;vfInput.maxLength=len;vfInput.placeholder=len+'-digit '+vfType.value.toUpperCase();vfInput.value='';vfInput.focus();setVfStatus(vfSelected?'Currently selected: '+vfSelected.type.toUpperCase()+' '+vfSelected.value:'PTP & Singapore Strait · vessel names shown on map')});
 vfForm.addEventListener('submit',event=>{
  event.preventDefault();
- const query=vfInput.value.trim();
- if(vfType.value==='name'){
-   clearVfNameMatches();
-   if(query.length<2){setVfStatus('Enter at least 2 characters of the vessel name.',true);return}
-   const matches=matchVesselNames(query,currentAIS);
-   if(!matches.length){setVfStatus((currentAIS.length?'No matching name in available VTMS AIS records.':'No AIS name records available from the VTMS relay.')+' Use Search by name ↗ on the official VesselFinder website, then enter its IMO or MMSI.',true);return}
-   if(matches.length===1){selectVfVessel(vesselFinderConfig('mmsi',matches[0].mmsi,vfTrack.checked),matches[0].name);return}
-   setVfStatus('Select the correct vessel from '+matches.length+' matching records.');
-   vfNameMatches.hidden=false;
-   for(const v of matches){const b=document.createElement('button');b.type='button';b.className='btn';b.textContent=v.name+' · '+v.mmsi;b.addEventListener('click',()=>selectVfVessel(vesselFinderConfig('mmsi',v.mmsi,vfTrack.checked),v.name));vfNameMatches.append(b)}
-   return;
- }
- const cfg=vesselFinderConfig(vfType.value,query,vfTrack.checked);
+ const cfg=vesselFinderConfig(vfType.value,vfInput.value.trim(),vfTrack.checked);
  if(!cfg){setVfStatus('Enter a valid '+(vfType.value==='imo'?'7-digit IMO':'9-digit MMSI')+' number.',true);vfInput.focus();return}
- selectVfVessel(cfg);
+ vfSelected=cfg;
+ setVfStatus('Requested '+cfg.type.toUpperCase()+' '+cfg.value+' · latest reported position via VesselFinder; availability depends on AIS coverage.');
+ renderVfMap();
 });
 vfTrack.addEventListener('change',()=>{if(vfSelected){vfSelected={...vfSelected,track:vfTrack.checked};renderVfMap()}});
-document.getElementById('vfReset').addEventListener('click',()=>{vfSelected=null;vfInput.value='';vfTrack.checked=false;clearVfNameMatches();setVfStatus('PTP & Singapore Strait · all vessels');renderVfMap()});
+document.getElementById('vfReset').addEventListener('click',()=>{vfSelected=null;vfInput.value='';vfTrack.checked=false;setVfStatus('PTP & Singapore Strait · vessel names shown on map');renderVfMap()});
 document.getElementById('vfOpen').addEventListener('click',()=>showMapView('vf'));
 document.getElementById('vfClose').addEventListener('click',()=>showMapView('vtms'));
 document.getElementById('vtmsOpen').addEventListener('click',e=>{e.preventDefault();showMapView('vtms')});
+window.addEventListener('DOMContentLoaded',()=>showMapView('vf'));
 </script>
 </body></html>
