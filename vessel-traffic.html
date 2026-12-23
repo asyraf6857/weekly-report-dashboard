@@ -18,7 +18,7 @@
 </style></head><body>
 <header><div class="brand">⚓ VTMS DIGITAL HUB<small>LIVE TRAFFIC DASHBOARD</small></div><nav class="tabs"><a class="tab active" href="#">Live Dashboard</a><button type="button" class="tab vf-nav" id="vfOpen" aria-haspopup="dialog">VesselFinder AIS</button><a class="tab" href="#" id="navPlot">Plot Vessel</a><a class="tab" href="#timeline">Berth Plan</a><a class="tab" href="dashboard.html">Digital Hub</a></nav><div class="clock"><b id="clock"></b><small>● System Online</small></div></header>
 <section class="live-kpis" aria-label="Live AIS indicators">
-<div class="stat primary-stat"><span>Detected inside PTP port limit</span><strong id="insideCount">—</strong><small id="insideNote">Approved boundary required</small></div>
+<div class="stat primary-stat"><span>Detected inside PTP port limit</span><strong id="insideCount">—</strong><small id="insideNote">Loading reference boundary</small></div>
 <div class="stat"><span>Recent AIS in relay area</span><strong id="recentCount">—</strong><small>Unique MMSI · updated within 15 min</small></div>
 <div class="stat"><span>Last known inside PTP</span><strong id="staleCount">—</strong><small>15–60 min old · excluded from live count</small></div>
 <div class="stat feed-stat"><span>AIS feed / last successful fetch</span><strong id="feedLabel">Connecting</strong><small id="feedTime">Waiting for relay</small></div>
@@ -31,11 +31,11 @@
 <label><input id="layerAIS" type="checkbox" checked> Live AIS</label>
 <label><input id="layerManual" type="checkbox"> Plot Vessel / manual</label>
 <label><input id="layerRoute" type="checkbox" checked> Plot Route</label>
-<label><input id="layerBoundary" type="checkbox" checked> PTP approved port limit</label>
+<label><input id="layerBoundary" type="checkbox" checked> PTP port limit / reference</label>
 <label><input id="layerDraft" type="checkbox" checked> Draft port limit</label>
 <label><input id="layerBuoys" type="checkbox" checked> Buoys</label>
 <label><input id="layerDraw" type="checkbox" checked> Drawn areas</label>
-<button class="btn primary" id="boundaryOpen" type="button">Configure approved port limit</button><div class="hint" id="boundaryStatus">No approved boundary loaded.</div></div>
+<button class="btn primary" id="boundaryOpen" type="button">Configure port limit</button><div class="hint" id="boundaryStatus">Loading PTP reference boundary…</div></div>
 <div class="panel"><h3>AIS details</h3><div id="liveDetail" class="meta">Select an AIS vessel on the map or list.</div></div>
 <div class="panel"><h3>Manual vessel / demo details</h3></div><div class="panel"><span class="pill" id="dStatus">Arriving</span><h2 id="dName" style="margin-top:8px">BUSAN EXPRESS</h2><div class="meta" id="dType">Container Ship</div></div><div class="panel"><div class="kv"><div>Visit No.</div><div id="dVisit">2607826</div><div>Destination</div><div id="dDest">B15</div><div>ETA</div><div id="dEta">21/09/26 13:15</div><div>Speed / Heading</div><div id="dSpeed">10.4 kn / 278°</div><div>Position</div><div id="dPos">—</div></div><div class="actions"><button class="btn primary" id="detailRoute">Plot Route</button></div></div><div class="panel"><h3>Next Actions</h3><div class="meta">✓ Pilot boarding / planning<br><br>✓ Tug allocation<br><br>✓ Berth readiness</div></div><div class="panel"><h3>Prototype Status</h3><div class="meta">Map: Marine chart + OpenSeaMap seamarks<br>Depth: GMRT bathymetry + GEBCO fallback/reference<br>Coordinates: Decimal Degrees (DD) + Marine DMM<br>Drawing: polygon / line / rectangle / circle<br>Port Limit: create from LAT/LON points<br>Buoys: add by coordinate or map click + drag to adjust<br>Plotting: Enabled<br>Route points: Enabled<br>Manual plotting: Demo / local browser session<br>Live AIS: Secure server relay required; never place API key in browser<br><br>Depth is reference bathymetry, not an official navigational chart.<br><br>Next: connect Google Sheet + Apps Script API.</div></div></aside></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.js"></script><script>
@@ -44,7 +44,7 @@ let vessels=[...base],filter='All',selected=vessels[0],placeMode=false,routeMode
 const map=L.map('map',{zoomControl:true}).setView([1.31,103.60],11); const manualLayer=L.layerGroup(),routeLayer=L.layerGroup().addTo(map),draftBoundaryLayer=L.layerGroup().addTo(map),approvedBoundaryLayer=L.layerGroup().addTo(map);
 const baseMap=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'}).addTo(map);
 const seaMarks=L.tileLayer('https://tiles.openseamap.org/seamark/{z}/{x}/{y}.png',{maxZoom:18,opacity:.95,attribution:'Sea marks &copy; OpenSeaMap contributors'}).addTo(map);
-const bathymetry=L.tileLayer.wms('https://wms.gebco.net/mapserv?',{layers:'GEBCO_Latest_2',format:'image/png',transparent:true,opacity:.52,version:'1.3.0',attribution:'Bathymetry: GEBCO Compilation Group'}).addTo(map);
+const bathymetry=L.tileLayer.wms('https://wms.gebco.net/mapserv?',{layers:'GEBCO_Latest_2',format:'image/png',transparent:true,opacity:.52,version:'1.3.0',attribution:'Bathymetry: GEBCO Compilation Group'});
 L.control.layers({'Marine Chart':baseMap},{'Nautical Sea Marks':seaMarks,'Sea Depth / Bathymetry (GEBCO)':bathymetry},{collapsed:false,position:'bottomright'}).addTo(map);
 function toDMM(value,isLat){const hemi=isLat?(value>=0?'N':'S'):(value>=0?'E':'W');const a=Math.abs(value),deg=Math.floor(a),min=(a-deg)*60;return String(deg).padStart(isLat?2:3,'0')+'°'+min.toFixed(3).padStart(6,'0')+"\'"+hemi}
 function parseMarineCoord(text,isLat){if(text==null)return NaN;let s=String(text).trim().toUpperCase();let n=Number(s);if(Number.isFinite(n))return n;const m=s.match(/(\d{1,3})\s*[°º]?\s*(\d+(?:\.\d+)?)\s*['’′]?\s*([NSEW])/);if(!m)return NaN;let v=Number(m[1])+Number(m[2])/60;if(m[3]==='S'||m[3]==='W')v=-v;return v}
@@ -116,7 +116,9 @@ function renderAIS(list){
 }
 async function refreshAIS(){if(aisBusy)return;if(!aisUrl){aisState.textContent='AIS: Awaiting relay configuration';aisInfo.textContent='Configure secure AISStream server relay URL; demo/manual vessels are not live AIS.';return}aisBusy=true;try{const url=new URL(aisUrl);if(url.protocol!=='https:')throw Error('HTTPS relay required');const response=await fetch(url.href,{cache:'no-store',signal:AbortSignal.timeout(12000)});if(!response.ok)throw Error('Relay HTTP '+response.status);const payload=await response.json();if(!Array.isArray(payload.vessels))throw Error('Invalid relay response');renderAIS(payload.vessels)}catch(e){aisState.textContent='AIS: Feed unavailable';aisInfo.textContent=String(e.message||e)+' · No live data confirmed';aisLayer.clearLayers();currentAIS=[];feedOK=false;updateLiveDashboard()}finally{aisBusy=false}}
 
-let approvedGeometry=null,currentAIS=[],feedOK=false,lastFetch=null;
+// Default user-supplied PTP PL reference, 23 Dec 2026. Not independently verified.
+const DEFAULT_PTP_GEOMETRY={"type":"Polygon","coordinates":[[[103.511844720623,1.26601184804183],[103.493410040054,1.24250745956052],[103.558378799439,1.22509005029017],[103.565509516932,1.25592301830749],[103.585166801363,1.26509692285816],[103.600049783565,1.30004977560547],[103.62749348365,1.35250029234588],[103.620506200129,1.35784203388536],[103.569040724733,1.43091876142385],[103.519166683414,1.43428166909473],[103.511844720623,1.26601184804183]]]};
+let approvedGeometry=null,currentAIS=[],feedOK=false,lastFetch=null,boundarySource='reference';
 const $=id=>document.getElementById(id);
 function ringContains(ring,x,y){
   let inside=false;
@@ -130,17 +132,18 @@ function ringContains(ring,x,y){
 function insidePort(g,lon,lat){if(!g)return false;const polygons=g.type==='Polygon'?[g.coordinates]:g.coordinates;return polygons.some(p=>ringContains(p[0],lon,lat)&&!p.slice(1).some(h=>ringContains(h,lon,lat)))}
 function parseApprovedBoundary(raw){
  const data=JSON.parse(raw);
- const g=data.type==='Feature'?data.geometry:data;
+ const g=data.type==='FeatureCollection'&&data.features?.length===1?data.features[0].geometry:data.type==='Feature'?data.geometry:data;
  if(!g||!['Polygon','MultiPolygon'].includes(g.type))throw Error('Use one Polygon, MultiPolygon, or Feature containing one of these.');
  const polys=g.type==='Polygon'?[g.coordinates]:g.coordinates;
  if(!Array.isArray(polys)||!polys.length||!polys.every(p=>Array.isArray(p)&&p.length&&p.every(r=>Array.isArray(r)&&r.length>=4&&r.every(pt=>Array.isArray(pt)&&pt.length>=2&&Number.isFinite(pt[0])&&Number.isFinite(pt[1])&&Math.abs(pt[0])<=180&&Math.abs(pt[1])<=90)&&r[0][0]===r[r.length-1][0]&&r[0][1]===r[r.length-1][1])))throw Error('Invalid GeoJSON: use closed rings and longitude, latitude coordinates.');
  const all=polys.flat(2);if(!all.every(p=>p[0]>=102&&p[0]<=105&&p[1]>=0&&p[1]<=3))throw Error('Coordinates are outside the regional range for PTP. Check longitude/latitude order and CRS.');
  return {type:g.type,coordinates:g.coordinates};
 }
-function applyBoundary(g,zoom){
+function applyBoundary(g,zoom,source='local'){
+ boundarySource=source;
  approvedGeometry=g;approvedBoundaryLayer.clearLayers();
- if(g){const layer=L.geoJSON(g,{style:{color:'#13c9dc',weight:3,fillColor:'#13c9dc',fillOpacity:.07,dashArray:'8 5'}}).addTo(approvedBoundaryLayer);layer.bindPopup('Approved boundary supplied by user · AIS geofence');if(zoom){map.fitBounds(layer.getBounds(),{padding:[40,40]});approvedBoundaryLayer.addTo(map);$('layerBoundary').checked=true}}
- $('boundaryStatus').textContent=g?'User-confirmed boundary loaded (local browser).':'No approved boundary loaded.';
+ if(g){const layer=L.geoJSON(g,{style:{color:'#13c9dc',weight:3,fillColor:'#13c9dc',fillOpacity:.07,dashArray:'8 5'}}).addTo(approvedBoundaryLayer);layer.bindPopup(source==='reference'?'PTP PL · user-provided reference (23 Dec 2026); not independently verified':'User-confirmed boundary · AIS geofence');if(zoom){map.fitBounds(layer.getBounds(),{padding:[40,40]});approvedBoundaryLayer.addTo(map);$('layerBoundary').checked=true}}
+ $('boundaryStatus').textContent=g?(source==='reference'?'Default PTP PL reference · 23 Dec 2026 · not independently verified.':'User-confirmed boundary loaded (local browser).'):'No boundary loaded.';
  updateLiveDashboard();
 }
 function setAISVisible(show){if(show)aisLayer.addTo(map);else map.removeLayer(aisLayer);$('layerAIS').checked=show;$('aisToggle').setAttribute('aria-pressed',String(show));$('aisToggle').textContent=show?'◉ AIS visible':'◉ AIS hidden'}
@@ -151,7 +154,7 @@ function updateLiveDashboard(){
  $('recentCount').textContent=hasData?fresh.length:'—';
  $('insideCount').textContent=hasData&&approvedGeometry&&fresh.length?fresh.filter(v=>insidePort(approvedGeometry,v.lng,v.lat)).length:'—';
  $('staleCount').textContent=hasData&&approvedGeometry?stale.filter(v=>insidePort(approvedGeometry,v.lng,v.lat)).length:'—';
- $('insideNote').textContent=!approvedGeometry?'Approved boundary required':!feedOK?'AIS relay not available':!fresh.length?'No recent AIS reports to verify count':'Unique recent AIS MMSI · coverage may be incomplete';
+ $('insideNote').textContent=!approvedGeometry?'Boundary required':!feedOK?'AIS relay not available':!fresh.length?'No recent AIS reports to verify count':(boundarySource==='reference'?'Reference geofence · unique recent AIS MMSI':'Unique recent AIS MMSI · coverage may be incomplete');
  $('feedLabel').textContent=!feedOK?(lastFetch?'Unavailable':'Connecting / unavailable'):fresh.length?'Receiving data':currentAIS.length?'Stale only':'No AIS reports';
  $('feedTime').textContent=lastFetch?new Date(lastFetch).toLocaleTimeString('en-MY',{hour12:false,timeZone:'Asia/Kuala_Lumpur'})+' MYT':'Waiting for successful fetch';
  renderLiveList();
@@ -174,15 +177,16 @@ function initLiveDashboard(){
  $('boundaryClose').onclick=()=>dialog.close();
  $('boundaryFile').onchange=async e=>{const file=e.target.files[0];if(file){if(file.size>5000000){$('boundaryError').textContent='File too large (max 5 MB).';return}try{$('boundaryInput').value=await file.text()}catch(err){$('boundaryError').textContent='Unable to read file.'}}};
  $('boundaryApply').onclick=()=>{try{if(!$('boundaryConfirm').checked)throw Error('Confirm that this boundary is approved before applying.');const g=parseApprovedBoundary($('boundaryInput').value);applyBoundary(g,true);try{localStorage.setItem('vtmsApprovedPtpGeofenceV1',JSON.stringify(g))}catch(e){$('boundaryStatus').textContent+=' Unable to persist; applies to this session.'}dialog.close()}catch(e){$('boundaryError').textContent=e.message}};
- $('boundaryClear').onclick=()=>{try{localStorage.removeItem('vtmsApprovedPtpGeofenceV1')}catch(e){}applyBoundary(null,false);$('boundaryInput').value='';dialog.close()};
- try{const saved=localStorage.getItem('vtmsApprovedPtpGeofenceV1');if(saved){const g=parseApprovedBoundary(saved);$('boundaryInput').value=saved;applyBoundary(g,false)}}catch(e){$('boundaryStatus').textContent='Saved boundary invalid. Import an approved boundary again.'}
+ $('boundaryClear').onclick=()=>{try{localStorage.removeItem('vtmsApprovedPtpGeofenceV1')}catch(e){}applyBoundary(DEFAULT_PTP_GEOMETRY,false,'reference');$('boundaryInput').value=JSON.stringify(DEFAULT_PTP_GEOMETRY,null,2);dialog.close()};
+ applyBoundary(DEFAULT_PTP_GEOMETRY,false,'reference');$('boundaryInput').value=JSON.stringify(DEFAULT_PTP_GEOMETRY,null,2);
+ try{const saved=localStorage.getItem('vtmsApprovedPtpGeofenceV1');if(saved){const g=parseApprovedBoundary(saved);$('boundaryInput').value=saved;applyBoundary(g,false)}}catch(e){$('boundaryStatus').textContent='Saved boundary invalid; using default user-provided PTP reference.'}
  refreshAIS();setInterval(refreshAIS,15000);setInterval(updateLiveDashboard,15000);updateLiveDashboard();
 }
 
 // Dashboard and approved geofence initialization runs after document parsing.
 window.addEventListener('DOMContentLoaded',initLiveDashboard);
 </script>
-<dialog id="boundaryDialog" class="boundary-dialog"><h2>Approved PTP port limit</h2><p>Load a PTP Marine Services-approved WGS84 GeoJSON Polygon or MultiPolygon, including the coastal boundary where applicable. Draft coordinates are not used for vessel counts.</p><label>GeoJSON file <input type="file" id="boundaryFile" accept=".json,.geojson,application/json,application/geo+json"></label><label>Or paste GeoJSON<textarea id="boundaryInput" placeholder="GeoJSON Polygon / MultiPolygon / Feature"></textarea></label><label><input type="checkbox" id="boundaryConfirm"> I confirm this is the approved PTP port-limit boundary for this dashboard.</label><p class="hint">Saved only in this browser. Counts reflect AIS detections, not a guaranteed total of all vessels. Do not use for navigation.</p><p class="error" id="boundaryError" role="alert"></p><div class="actions"><button class="btn primary" id="boundaryApply" type="button">Apply boundary</button><button class="btn" id="boundaryClear" type="button">Remove saved boundary</button><button class="btn" id="boundaryClose" type="button">Cancel</button></div></dialog><dialog class="vf-dialog" id="vfDialog" aria-labelledby="vfTitle">
+<dialog id="boundaryDialog" class="boundary-dialog"><h2>PTP port limit configuration</h2><p>The default PTP PL is the user-provided 23 Dec 2026 reference, not independently verified. To replace it, load a PTP Marine Services-approved WGS84 GeoJSON Polygon or MultiPolygon, including the coastal boundary where applicable. Draft coordinates are not used for vessel counts.</p><label>GeoJSON file <input type="file" id="boundaryFile" accept=".json,.geojson,application/json,application/geo+json"></label><label>Or paste GeoJSON<textarea id="boundaryInput" placeholder="GeoJSON Polygon / MultiPolygon / Feature / one-feature FeatureCollection"></textarea></label><label><input type="checkbox" id="boundaryConfirm"> I confirm this is the approved PTP port-limit boundary for this dashboard.</label><p class="hint">Saved only in this browser. Counts reflect AIS detections, not a guaranteed total of all vessels. Do not use for navigation.</p><p class="error" id="boundaryError" role="alert"></p><div class="actions"><button class="btn primary" id="boundaryApply" type="button">Apply boundary</button><button class="btn" id="boundaryClear" type="button">Restore default reference</button><button class="btn" id="boundaryClose" type="button">Cancel</button></div></dialog><dialog class="vf-dialog" id="vfDialog" aria-labelledby="vfTitle">
   <div class="vf-head">
     <div><h2 id="vfTitle">VesselFinder · Live AIS Map</h2><p>PTP &amp; Singapore Strait</p></div>
     <div class="vf-actions"><a class="btn" href="https://www.vesselfinder.com/?latitude=1.28&amp;longitude=103.72&amp;zoom=10" target="_blank" rel="noopener noreferrer">Open in VesselFinder ↗</a><button class="btn primary" id="vfClose" type="button">Close</button></div>
